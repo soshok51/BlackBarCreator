@@ -1,24 +1,38 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:ffmpeg_kit_flutter_new_min_gpl/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new_min_gpl/ffmpeg_session.dart';
 import 'package:ffmpeg_kit_flutter_new_min_gpl/ffprobe_kit.dart';
 import 'package:ffmpeg_kit_flutter_new_min_gpl/return_code.dart';
+import 'package:ffmpeg_kit_flutter_new_min_gpl/ffmpeg_kit_config.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
 import 'format.dart';
 
-class Clip {
-  const Clip(this.file, this.size, this.duration, this.frame);
-  final XFile file;
-  final Pixels size;
-  final double duration;
-  final Uint8List? frame;
+class VideoFile {
+  const VideoFile(this.path, this.name);
+  final String path, name;
 
-  static Future<Clip?> pick() async {
+  // Each FFmpeg/FFprobe invocation consumes a new Storage Access Framework handle.
+  Future<String> open() async {
+    if (!Platform.isAndroid) return path;
+    final url = await FFmpegKitConfig.getSafParameterForRead(path);
+    if (url == null || url.isEmpty) {
+      throw const FormatException('Нет доступа к видео.');
+    }
+    return url;
+  }
+
+  static Future<VideoFile?> choose() async {
+    if (Platform.isAndroid) {
+      final result = await const MethodChannel('blackbar/video')
+          .invokeListMethod<String>('pick');
+      if (result == null) return null;
+      return VideoFile(result.first, p.basename(result.last));
+    }
     final file = await openFile(
       acceptedTypeGroups: const [
         XTypeGroup(
@@ -44,8 +58,22 @@ class Clip {
         ),
       ],
     );
+
+    return file == null ? null : VideoFile(file.path, file.name);
+  }
+}
+
+class Clip {
+  const Clip(this.file, this.size, this.duration, this.frame);
+  final VideoFile file;
+  final Pixels size;
+  final double duration;
+  final Uint8List? frame;
+
+  static Future<Clip?> pick() async {
+    final file = await VideoFile.choose();
     if (file == null) return null;
-    final probe = await FFprobeKit.getMediaInformation(file.path);
+    final probe = await FFprobeKit.getMediaInformation(await file.open());
     final media = probe.getMediaInformation();
     final video = media
         ?.getStreams()
@@ -87,7 +115,7 @@ class Clip {
           '-y',
           if (seek > 0) ...['-ss', '$seek'],
           '-i',
-          file.path,
+          await file.open(),
           '-map',
           '0:V:0',
           '-frames:v',

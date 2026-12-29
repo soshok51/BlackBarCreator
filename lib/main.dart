@@ -180,7 +180,7 @@ class _EditorState extends State<Editor> {
         });
         final success = await current.run(
           encodeArgs(
-            input.file.path,
+            await input.file.open(),
             output.path,
             size,
             nativeSize: native ? input.size : null,

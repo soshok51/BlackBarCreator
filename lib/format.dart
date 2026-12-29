@@ -58,22 +58,11 @@ Pixels displaySize(int width, int height, String? sar, int rotation) {
       : (width: width, height: height);
 }
 
-enum Quality {
-  high('Высокое', 18),
-  normal('Обычное', 21),
-  small('Компактное', 26);
-
-  const Quality(this.label, this.crf);
-  final String label;
-  final int crf;
-}
-
 List<String> encodeArgs(
   String source,
   String output,
   Pixels target, {
   required Pixels? nativeSize,
-  required Quality quality,
 }) {
   if (!target.valid) throw ArgumentError.value(target);
   final w = target.width, h = target.height;
@@ -92,19 +81,21 @@ List<String> encodeArgs(
     '-map',
     '0:a:0?',
     '-vf',
-    '$scale,format=yuv444p,pad=$w:$h:(ow-iw)/2:(oh-ih)/2:black,setsar=1',
+    '$scale,pad=$w:$h:(ow-iw)/2:(oh-ih)/2:black,setsar=1',
     '-c:v',
     'libx264',
     '-preset',
     'veryfast',
-    '-crf',
-    '${quality.crf}',
+    // x264 lossless. Fail on unsupported pixel formats instead of silently
+    // reducing color depth or resampling the chroma planes.
+    '-qp',
+    '0',
     '-pix_fmt',
-    'yuv420p',
+    '+',
+    '-fps_mode',
+    'passthrough',
     '-c:a',
-    'aac',
-    '-b:a',
-    '192k',
+    'copy',
     '-movflags',
     '+faststart',
     output,

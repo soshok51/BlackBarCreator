@@ -13,6 +13,9 @@ void main() {
       await tester.pumpWidget(const BlackBarCreator());
       await tester.pumpAndSettle();
       expect(find.text('Выбрать видео'), findsOneWidget);
+      expect(find.text('Только добавить поля'), findsOneWidget);
+      expect(find.byType(DropdownButtonFormField<int>), findsOneWidget);
+      expect(find.textContaining('1926 × 3424'), findsOneWidget);
       await tester.tap(find.text('16:9'));
       await tester.pumpAndSettle();
       expect(find.textContaining('1920 × 1080  ·'), findsOneWidget);

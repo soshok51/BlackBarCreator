@@ -58,8 +58,8 @@ Future<void> main() async {
       (anamorphic, (width: 400, height: 300), null, '400:300:0:0'),
       (original, Preset.square.expand(inputSize), inputSize, '320:180:0:70'),
       (original, (width: 478, height: 352), null, '478:268:0:42'),
-      (original, (width: 180, height: 320), null, '180:102:0:109'),
-      (portrait, (width: 320, height: 180), null, '102:180:109:0'),
+      (original, (width: 180, height: 320), null, '180:102:0:108'),
+      (portrait, (width: 320, height: 180), null, '102:180:108:0'),
       (
         original,
         (width: 444, height: 444),
@@ -71,13 +71,7 @@ Future<void> main() async {
       final result = '${dir.path}/out-${target.width}x${target.height}.mp4';
       await run(
         'ffmpeg',
-        encodeArgs(
-          source,
-          result,
-          target,
-          nativeSize: nativeSize,
-          quality: Quality.normal,
-        ),
+        encodeArgs(source, result, target, nativeSize: nativeSize),
       );
       final streams =
           jsonDecode(
@@ -126,6 +120,81 @@ Future<void> main() async {
       stdout.writeln(
         'OK ${target.label}, picture $rectangle, ${streams.length} streams',
       );
+    }
+    // Compare all color planes of every decoded picture after removing
+    // only the added bars, plus the original compressed audio packets.
+    for (final format in ['yuv420p', 'yuv420p10le', 'yuv422p', 'yuv444p']) {
+      final input = '${dir.path}/source-$format.mp4';
+      final output = '${dir.path}/padded-$format.mp4';
+      await run('ffmpeg', [
+        '-f',
+        'lavfi',
+        '-i',
+        'testsrc2=s=320x180:r=15,format=$format',
+        '-f',
+        'lavfi',
+        '-i',
+        'sine=frequency=523',
+        '-t',
+        '1',
+        '-c:v',
+        'libx264',
+        '-c:a',
+        'aac',
+        input,
+      ]);
+      await run(
+        'ffmpeg',
+        encodeArgs(
+          input,
+          output,
+          Preset.square.expand(inputSize),
+          nativeSize: inputSize,
+        ),
+      );
+      Future<List<int>> extract(String path, bool video) async {
+        final data = await Process.run('ffmpeg', [
+          '-v',
+          'error',
+          '-i',
+          path,
+          if (video) ...[
+            '-map',
+            '0:v:0',
+            if (path == output) ...['-vf', 'crop=320:180:0:70'],
+            '-pix_fmt',
+            '+',
+            '-fps_mode',
+            'passthrough',
+            '-f',
+            'rawvideo',
+          ] else ...[
+            '-map',
+            '0:a:0',
+            '-c:a',
+            'copy',
+            '-f',
+            'adts',
+          ],
+          '-',
+        ], stdoutEncoding: null);
+        if (data.exitCode != 0) throw StateError('${data.stderr}');
+        return data.stdout as List<int>;
+      }
+
+      for (final video in [true, false]) {
+        final originalBytes = await extract(input, video);
+        final actual = await extract(output, video);
+        if (originalBytes.isEmpty || actual.length != originalBytes.length) {
+          throw StateError('Length mismatch in $format (video=$video)');
+        }
+        for (int i = 0; i < actual.length; i++) {
+          if (actual[i] != originalBytes[i]) {
+            throw StateError('Byte $i changed in $format (video=$video)');
+          }
+        }
+      }
+      stdout.writeln('OK $format: all decoded frames and AAC packets match');
     }
   } finally {
     await dir.delete(recursive: true);

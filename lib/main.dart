@@ -65,8 +65,7 @@ class _EditorState extends State<Editor> {
   final width = TextEditingController(text: '1080');
   final height = TextEditingController(text: '1920');
   Preset? preset = Preset.vertical;
-  int edge = 1080;
-  Quality quality = Quality.normal;
+  int edge = 0;
   Clip? clip;
   Encoding? job;
   bool busy = false;
@@ -184,7 +183,6 @@ class _EditorState extends State<Editor> {
             output.path,
             size,
             nativeSize: native ? input.size : null,
-            quality: quality,
           ),
           input.duration,
           (value) {
@@ -276,7 +274,7 @@ class _EditorState extends State<Editor> {
               context: context,
               applicationName: 'BlackBarCreator',
               applicationIcon: const Mark(),
-              applicationVersion: '1.0.0',
+              applicationVersion: '1.1.0',
               applicationLegalese: '© 2026 soshok51 · GPL-3.0',
               children: const [
                 Text(
@@ -513,7 +511,7 @@ class _EditorState extends State<Editor> {
                 initialValue: edge,
                 isExpanded: true,
                 items: [
-                  for (final n in [1080, 720, 1440, 2160, 0])
+                  for (final n in [0, 1080, 720, 1440, 2160])
                     DropdownMenuItem(
                       value: n,
                       child: Text(
@@ -527,17 +525,11 @@ class _EditorState extends State<Editor> {
                 onChanged: busy ? null : (value) => change(() => edge = value!),
               ),
             const SizedBox(height: 18),
-            DropdownButtonFormField<Quality>(
-              decoration: const InputDecoration(labelText: 'Качество видео'),
-              initialValue: quality,
-              isExpanded: true,
-              items: [
-                for (final q in Quality.values)
-                  DropdownMenuItem(value: q, child: Text(q.label)),
-              ],
-              onChanged: busy
-                  ? null
-                  : (value) => change(() => quality = value!),
+            Text(
+              native
+                  ? 'Без масштабирования · Сжатие без потерь'
+                  : 'Вписать в кадр · Сжатие без потерь',
+              style: fonts.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: 20),
             if (!target.valid)

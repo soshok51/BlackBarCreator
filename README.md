@@ -1,3 +1,9 @@
+# ⚠️ AI SLOP ⚠️
+> This app is vibecoded as fuck. If you disgusted, get over it. Be honest with you, i'm disgusted too, but i have no choice, I'm no programmer.
+<img height="240" src="https://github.com/user-attachments/assets/4ccabd63-6482-4a43-8895-723f234b749d" />
+<img height="240" src="https://github.com/user-attachments/assets/1ef8d6d2-b035-4729-b862-c69f1352f652" />
+
+
 # BlackBarCreator
 
 [Скачать последнюю версию](https://github.com/soshok51/BlackBarCreator/releases/latest) · [Сборки](https://github.com/soshok51/BlackBarCreator/actions/workflows/build.yml) · [Сообщить об ошибке](https://github.com/soshok51/BlackBarCreator/issues)

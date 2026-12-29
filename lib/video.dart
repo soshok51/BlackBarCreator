@@ -6,7 +6,7 @@ import 'package:ffmpeg_kit_flutter_new_min_gpl/ffmpeg_session.dart';
 import 'package:ffmpeg_kit_flutter_new_min_gpl/ffprobe_kit.dart';
 import 'package:ffmpeg_kit_flutter_new_min_gpl/return_code.dart';
 import 'package:ffmpeg_kit_flutter_new_min_gpl/ffmpeg_kit_config.dart';
-import 'package:file_selector/file_selector.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
@@ -33,7 +33,7 @@ class VideoFile {
       if (result == null) return null;
       return VideoFile(result.first, p.basename(result.last));
     }
-    final file = await openFile(
+    final file = await FileSelectorPlatform.instance.openFile(
       acceptedTypeGroups: const [
         XTypeGroup(
           label: 'Видео',

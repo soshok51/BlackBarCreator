@@ -20,9 +20,8 @@ BlackBarCreator добавляет чёрные полосы по краям в�
 | Система | Файл из Releases |
 | --- | --- |
 | Android 7.0 и новее | Установите подписанный `BlackBarCreator-Android.apk`. |
-| Windows 10/11 x64 | Распакуйте весь архив `BlackBarCreator-Windows-x64.zip` и откройте `BlackBarCreator.exe`. Оставьте библиотеки и папку data рядом с программой. |
+| Windows 10/11 x64 | Распакуйте весь архив `BlackBarCreator-Windows-x64.zip` и откройте `BlackBarCreator.exe`. Оставьте библиотеки и папку data рядом с программой. При ошибке MSVCP140.dll или VCRUNTIME140.dll установите [Microsoft Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe). |
 | macOS 12 и новее | Распакуйте `BlackBarCreator-macOS.zip` и перенесите приложение в «Программы». У сборки локальная подпись ad hoc, без нотариального заверения Apple. |
-| iOS 15 и новее | `BlackBarCreator-iOS-unsigned.ipa` требует подписи и профиля подготовки для вашего устройства. Можно собрать приложение в Xcode, выбрав свою команду в Signing & Capabilities. |
 
 ## Особенности экспорта
 
@@ -33,7 +32,7 @@ BlackBarCreator добавляет чёрные полосы по краям в�
 
 ## Сборка из исходников
 
-Проект написан на Dart с Flutter и Material 3. Для воспроизведения сборки используйте Flutter 3.50.4 и зависимости из `pubspec.lock`. Для Android нужны Android SDK и JDK 17, для Windows — Visual Studio с C++ для настольных приложений, для iOS и macOS — Xcode на Mac.
+Проект написан на Dart с Flutter и Material 3. Для воспроизведения сборки используйте Flutter 3.50.4 и зависимости из `pubspec.lock`. Для Android нужны Android SDK и JDK 17, для Windows — Visual Studio с C++ для настольных приложений, для macOS — Xcode на Mac.
 
 ```sh
 flutter pub get --enforce-lockfile
@@ -48,12 +47,11 @@ flutter run
 flutter build apk --release
 flutter build windows --release
 flutter build macos --release
-flutter build ios --release --no-codesign
 ```
 
 Для дополнительной проверки установите FFmpeg 9.1 с libx264 и ffprobe в PATH и выполните `dart run tool/check.dart`. Тест создаёт короткие клипы и проверяет каждый пиксель полей, ориентацию, размер и наличие звука.
 
-[GitHub Actions](.github/workflows/build.yml) собирает четыре варианта при ручном запуске или отправке тега вида `v1.0.0`. Для Android в Actions задайте секреты `ANDROID_KEYSTORE` (PKCS#12 в Base64 с псевдонимом blackbar) и `ANDROID_STORE_PASSWORD`. При локальной сборке задайте путь к этому файлу в `ANDROID_KEY_PATH` и пароль в `ANDROID_STORE_PASSWORD`. Без пути к ключу локальная сборка использует отладочную подпись.
+[GitHub Actions](.github/workflows/build.yml) собирает три варианта при ручном запуске или отправке тега вида `v1.0.0`. Для Android в Actions задайте секреты `ANDROID_KEYSTORE` (PKCS#12 в Base64 с псевдонимом blackbar) и `ANDROID_STORE_PASSWORD`. При локальной сборке задайте путь к этому файлу в `ANDROID_KEY_PATH` и пароль в `ANDROID_STORE_PASSWORD`. Без пути к ключу локальная сборка использует отладочную подпись.
 
 ## Лицензия
 
@@ -61,6 +59,6 @@ BlackBarCreator распространяется по [GNU GPL v3](LICENSE). В 
 
 ### Исходники нативных зависимостей
 
-- Для Android используется [FFmpegKit Min GPL 3.0.1 из Maven Central](https://repo.maven.apache.org/maven2/com/antonkarpenko/ffmpeg-kit-min-gpl/3.0.1/). Android и Apple используют [скрипты сборки FFmpegKit 9.1.1](https://github.com/sk3llo/ffmpeg-kit/tree/android-apple-9.1.1), [FFmpeg n9.1](https://github.com/FFmpeg/FFmpeg/tree/n9.1) и [x264](https://github.com/arthenica/x264/tree/b35605ace3dd).
+- Для Android используется [FFmpegKit Min GPL 3.0.1 из Maven Central](https://repo.maven.apache.org/maven2/com/antonkarpenko/ffmpeg-kit-min-gpl/3.0.1/). Android и macOS используют [скрипты сборки FFmpegKit 9.1.1](https://github.com/sk3llo/ffmpeg-kit/tree/android-apple-9.1.1), [FFmpeg n9.1](https://github.com/FFmpeg/FFmpeg/tree/n9.1) и [x264](https://github.com/arthenica/x264/tree/b35605ace3dd).
 - В архиве с версией для Windows смотрите папку `licenses/ffmpeg_kit_flutter_new_min_gpl`.
 - В релизе есть архив `BlackBarCreator-Licenses.zip`. Файлы `NOTICE.txt` содержат версии, ссылки на исходники и список изменений для каждой платформы.

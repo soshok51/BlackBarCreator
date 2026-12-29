@@ -1,0 +1,82 @@
+name: Build BlackBarCreator
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: Android, runner: ubuntu-latest}
+          - {target: Windows, runner: windows-latest}
+          - {target: macOS, runner: macos-latest}
+          - {target: iOS, runner: macos-latest}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        if: matrix.target == 'Android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: mkdir dist
+      - name: Analyze and test
+        if: matrix.target == 'Android'
+        run: |
+          flutter analyze
+          flutter test
+      - name: Android APK
+        if: matrix.target == 'Android'
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE"
+          export ANDROID_KEY_PATH="$RUNNER_TEMP/BlackBarCreator.p12"
+          trap 'rm -f "$ANDROID_KEY_PATH"' EXIT
+          echo "$ANDROID_KEYSTORE" | base64 --decode > "$ANDROID_KEY_PATH"
+          unset ANDROID_KEYSTORE
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk dist/BlackBarCreator-Android.apk
+      - name: Windows x64
+        if: matrix.target == 'Windows'
+        run: |
+          flutter build windows --release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath dist/BlackBarCreator-Windows-x64.zip
+      - name: macOS universal
+        if: matrix.target == 'macOS'
+        run: |
+          flutter build macos --release
+          app=build/macos/Build/Products/Release/BlackBarCreator.app
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --keepParent "$app" dist/BlackBarCreator-macOS.zip
+      - name: iOS unsigned IPA
+        if: matrix.target == 'iOS'
+        run: |
+          flutter build ios --release --no-codesign
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry dist/BlackBarCreator-iOS-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlackBarCreator-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0

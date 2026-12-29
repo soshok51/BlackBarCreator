@@ -1,6 +1,9 @@
 // Run with dart run tool/check.dart on a host with FFmpeg and ffprobe.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:black_bar_creator/compress.dart';
 
 import 'package:black_bar_creator/format.dart';
 
@@ -8,6 +11,46 @@ Future<String> run(String cmd, List<String> args) async {
   final result = await Process.run(cmd, args);
   if (result.exitCode != 0) throw StateError('${result.stderr}');
   return result.stdout as String;
+}
+
+Future<void> convert(
+  String source,
+  String result,
+  Pixels target,
+  Pixels? nativeSize,
+) async {
+  final info = jsonDecode(
+    await run('ffprobe', [
+      '-v',
+      'error',
+      '-show_format',
+      '-show_streams',
+      '-of',
+      'json',
+      source,
+    ]),
+  );
+  final audio = (info['streams'] as List)
+      .where((e) => e['codec_type'] == 'audio')
+      .firstOrNull;
+  final budget = Budget(
+    await File(source).length(),
+    double.parse(info['format']['duration']),
+    audioCodec: audio?['codec_name'],
+    audioBps: int.tryParse(audio?['bit_rate'] ?? ''),
+    tenBit: source.contains('10le'),
+  );
+  await compress(
+    open: () async => source,
+    output: File(result),
+    target: target,
+    nativeSize: nativeSize,
+    budget: budget,
+    execute: (args, stage) async {
+      await run('ffmpeg', args);
+      return true;
+    },
+  );
 }
 
 Future<void> main() async {
@@ -69,10 +112,7 @@ Future<void> main() async {
       (original, (width: 512, height: 288), null, '512:288:0:0'),
     ]) {
       final result = '${dir.path}/out-${target.width}x${target.height}.mp4';
-      await run(
-        'ffmpeg',
-        encodeArgs(source, result, target, nativeSize: nativeSize),
-      );
+      await convert(source, result, target, nativeSize);
       final streams =
           jsonDecode(
                 await run('ffprobe', [
@@ -121,7 +161,7 @@ Future<void> main() async {
         'OK ${target.label}, picture $rectangle, ${streams.length} streams',
       );
     }
-    // Compare all color planes of every decoded picture after removing
+    // Measure luma PSNR on decoded pictures after removing
     // only the added bars, plus the original compressed audio packets.
     for (final format in ['yuv420p', 'yuv420p10le', 'yuv422p', 'yuv444p']) {
       final input = '${dir.path}/source-$format.mp4';
@@ -136,22 +176,17 @@ Future<void> main() async {
         '-i',
         'sine=frequency=523',
         '-t',
-        '1',
+        '5',
         '-c:v',
         'libx264',
         '-c:a',
         'aac',
         input,
       ]);
-      await run(
-        'ffmpeg',
-        encodeArgs(
-          input,
-          output,
-          Preset.square.expand(inputSize),
-          nativeSize: inputSize,
-        ),
-      );
+      await convert(input, output, Preset.square.expand(inputSize), inputSize);
+      final ratio =
+          (await File(output).length()) / (await File(input).length());
+      if (ratio > 1.03 || ratio < .8) throw StateError('Size ratio $ratio');
       Future<List<int>> extract(String path, bool video) async {
         final data = await Process.run('ffmpeg', [
           '-v',
@@ -163,7 +198,7 @@ Future<void> main() async {
             '0:v:0',
             if (path == output) ...['-vf', 'crop=320:180:0:70'],
             '-pix_fmt',
-            '+',
+            'gray',
             '-fps_mode',
             'passthrough',
             '-f',
@@ -188,13 +223,24 @@ Future<void> main() async {
         if (originalBytes.isEmpty || actual.length != originalBytes.length) {
           throw StateError('Length mismatch in $format (video=$video)');
         }
+        var squaredError = 0;
         for (int i = 0; i < actual.length; i++) {
-          if (actual[i] != originalBytes[i]) {
-            throw StateError('Byte $i changed in $format (video=$video)');
-          }
+          final diff = actual[i] - originalBytes[i];
+          squaredError += diff * diff;
+        }
+        if (video) {
+          final psnr =
+              10 *
+              math.log(255 * 255 * actual.length / squaredError) /
+              math.ln10;
+          stdout.writeln(
+            'OK $format: ${await File(input).length()} → ${await File(output).length()} bytes, ${(ratio * 100).toStringAsFixed(1)}%, PSNR ${psnr.toStringAsFixed(2)} dB',
+          );
+          if (psnr < 32) throw StateError('PSNR too low: $psnr');
+        } else if (squaredError != 0) {
+          throw StateError('AAC packets changed');
         }
       }
-      stdout.writeln('OK $format: all decoded frames and AAC packets match');
     }
   } finally {
     await dir.delete(recursive: true);

@@ -11,9 +11,11 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
 import 'format.dart';
+import 'compress.dart';
 
 class VideoFile {
-  const VideoFile(this.path, this.name);
+  const VideoFile(this.path, this.name, [this.length]);
+  final int? length;
   final String path, name;
 
   // Each FFmpeg/FFprobe invocation consumes a new Storage Access Framework handle.
@@ -31,7 +33,11 @@ class VideoFile {
       final result = await const MethodChannel('blackbar/video')
           .invokeListMethod<String>('pick');
       if (result == null) return null;
-      return VideoFile(result.first, p.basename(result.last));
+      return VideoFile(
+        result.first,
+        p.basename(result[1]),
+        int.tryParse(result[2]),
+      );
     }
     final file = await FileSelectorPlatform.instance.openFile(
       acceptedTypeGroups: const [
@@ -64,10 +70,11 @@ class VideoFile {
 }
 
 class Clip {
-  const Clip(this.file, this.size, this.duration, this.frame);
+  const Clip(this.file, this.size, this.budget, this.frame);
   final VideoFile file;
   final Pixels size;
-  final double duration;
+  final Budget budget;
+  double get duration => budget.seconds;
   final Uint8List? frame;
 
   static Future<Clip?> pick() async {
@@ -104,7 +111,29 @@ class Clip {
       video.getSampleAspectRatio(),
       rotation,
     );
-    final seconds = double.tryParse(media?.getDuration() ?? '') ?? 0;
+    final seconds =
+        double.tryParse(media?.getDuration() ?? '') ??
+        double.tryParse('${video.getProperty('duration')}') ??
+        0;
+    final bytes = Platform.isAndroid
+        ? (file.length ?? int.tryParse(media?.getSize() ?? '') ?? 0)
+        : await File(file.path).length();
+    if (bytes <= 0 || !seconds.isFinite || seconds <= 0) {
+      throw const FormatException(
+        'Не удалось определить размер или длительность. Выберите локальную копию видео.',
+      );
+    }
+    final audio = media
+        ?.getStreams()
+        .where((s) => s.getType() == 'audio')
+        .firstOrNull;
+    final budget = Budget(
+      bytes,
+      seconds,
+      audioCodec: audio?.getCodec(),
+      audioBps: int.tryParse(audio?.getBitrate() ?? ''),
+      tenBit: video.getFormat()?.contains('10le') ?? false,
+    );
     final temp = await Directory.systemTemp.createTemp('blackbar-preview-');
     try {
       final jpg = File(p.join(temp.path, 'preview.jpg'));
@@ -130,10 +159,10 @@ class Clip {
         ]);
         if (ReturnCode.isSuccess(await preview.getReturnCode()) &&
             await jpg.exists()) {
-          return Clip(file, size, seconds, await jpg.readAsBytes());
+          return Clip(file, size, budget, await jpg.readAsBytes());
         }
       }
-      return Clip(file, size, seconds, null);
+      return Clip(file, size, budget, null);
     } finally {
       await temp.delete(recursive: true);
     }

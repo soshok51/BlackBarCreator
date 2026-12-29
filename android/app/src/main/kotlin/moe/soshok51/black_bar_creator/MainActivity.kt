@@ -48,11 +48,11 @@ class MainActivity : FlutterActivity() {
         }
         // Keep the content URI. FFmpegKit can open it without a byte array or a full copy.
         Thread {
-            val name = runCatching {
-                contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                    ?.use { if (it.moveToFirst()) it.getString(0) else null }
-            }.getOrNull() ?: "video"
-            runOnUiThread { callback.success(listOf(uri.toString(), name)) }
+            val info = runCatching {
+                contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
+                    ?.use { if (it.moveToFirst()) Pair(it.getString(0), it.getString(1)) else null }
+            }.getOrNull()
+            runOnUiThread { callback.success(listOf(uri.toString(), info?.first ?: "video", info?.second ?: "")) }
         }.start()
     }
 }

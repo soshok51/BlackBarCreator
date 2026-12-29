@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import 'art.dart';
 import 'format.dart';
+import 'compress.dart';
 import 'video.dart';
 
 void main() => runApp(const BlackBarCreator());
@@ -177,16 +178,33 @@ class _EditorState extends State<Editor> {
           job = current;
           status = 'Обработка видео';
         });
-        final success = await current.run(
-          encodeArgs(
-            await input.file.open(),
-            output.path,
-            size,
-            nativeSize: native ? input.size : null,
-          ),
-          input.duration,
-          (value) {
-            if (mounted) setState(() => progress = value);
+        final success = await compress(
+          open: input.file.open,
+          output: output,
+          target: size,
+          nativeSize: native ? input.size : null,
+          budget: input.budget,
+          execute: (args, stage) async {
+            if (!mounted || current.cancelled) return false;
+            setState(() {
+              status = switch (stage) {
+                1 => 'Анализ',
+                2 => 'Сжатие',
+                _ => 'Уточнение размера',
+              };
+              progress = stage == 2 ? 0.35 : 0;
+            });
+            return current.run(args, input.duration, (value) {
+              if (mounted) {
+                setState(
+                  () => progress = switch (stage) {
+                    1 => value * .35,
+                    2 => .35 + value * .65,
+                    _ => value,
+                  },
+                );
+              }
+            });
           },
         );
         if (!mounted) return;
@@ -203,6 +221,7 @@ class _EditorState extends State<Editor> {
         status = 'Сохранение…';
         progress = null;
       });
+      final actual = await rendered!.length();
       final result = await FileSaver.instance.saveAs(
         name: name,
         filePath: rendered!.path,
@@ -213,7 +232,9 @@ class _EditorState extends State<Editor> {
       if (!mounted) return;
       if (result != null && result.isNotEmpty) {
         discard();
-        notify('Видео сохранено · ${size.label}');
+        notify(
+          'Сохранено · ${fileSize(input.budget.bytes)} → ${fileSize(actual)}',
+        );
       } else {
         notify('Вы можете сохранить видео без повторной обработки');
       }
@@ -274,7 +295,7 @@ class _EditorState extends State<Editor> {
               context: context,
               applicationName: 'BlackBarCreator',
               applicationIcon: const Mark(),
-              applicationVersion: '1.1.0',
+              applicationVersion: '1.2.0',
               applicationLegalese: '© 2026 soshok51 · GPL-3.0',
               children: const [
                 Text(
@@ -526,9 +547,9 @@ class _EditorState extends State<Editor> {
               ),
             const SizedBox(height: 18),
             Text(
-              native
-                  ? 'Без масштабирования · Сжатие без потерь'
-                  : 'Вписать в кадр · Сжатие без потерь',
+              clip == null
+                  ? 'Размер файла — примерно как у исходника'
+                  : 'Целевой размер файла ≈ ${fileSize(clip!.budget.bytes)}',
               style: fonts.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: 20),

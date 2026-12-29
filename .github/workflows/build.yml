@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    if: github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release v1.4.0 ')
+    if: github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release v1.5.0 ')
     name: ${{ matrix.target }}
     strategy:
       fail-fast: false
@@ -76,8 +76,8 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-  publish-1-4-0:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v1.4.0 ')
+  publish-1-5-0:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v1.5.0 ')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -91,19 +91,19 @@ jobs:
           pattern: BlackBarCreator-*
           merge-multiple: true
           path: packages
-      - name: Verify and publish version 1.4.0
+      - name: Verify and publish version 1.5.0
         env:
           GH_TOKEN: ${{ github.token }}
         working-directory: packages
         run: |
           set -euo pipefail
-          grep -Fxq 'version: 1.4.0+5' ../pubspec.yaml
+          grep -Fxq 'version: 1.5.0+6' ../pubspec.yaml
           # Native packages and their licenses are unchanged from 1.2.0.
-          echo "417d77e00071861f9ce6cb49ab4d285d0458fa7ea8938f141855bff2b259dba2  ../pubspec.lock" | sha256sum -c
+          echo "d4881e21eb1ddc40e71cb7b5c7b2354bc67ca0432729864221157df0d8f95736  ../pubspec.lock" | sha256sum -c
           gh release download v1.2.0 --pattern BlackBarCreator-Licenses.zip
           echo "5211fbe047621428ae57168904dce89426a2710afdd5b8c0d634ccdec6df7a15  BlackBarCreator-Licenses.zip" | sha256sum -c
           for asset in BlackBarCreator-Android.apk BlackBarCreator-Windows-x64.zip BlackBarCreator-macOS.zip; do
             unzip -tq "$asset"
           done
           sha256sum BlackBarCreator-* > SHA256SUMS.txt
-          gh release create v1.4.0 --target "$GITHUB_SHA" --title "BlackBarCreator 1.4.0" --notes-file ../docs/v1.4.0.md BlackBarCreator-* SHA256SUMS.txt
+          gh release create v1.5.0 --target "$GITHUB_SHA" --title "BlackBarCreator 1.5.0" --notes-file ../docs/v1.5.0.md BlackBarCreator-* SHA256SUMS.txt

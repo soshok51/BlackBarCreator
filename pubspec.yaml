@@ -1,7 +1,7 @@
 name: black_bar_creator
 description: 'Fit a complete video into a new canvas with black bars.'
 publish_to: none
-version: 1.4.0+5
+version: 1.5.0+6
 
 environment:
   sdk: ^3.14.0
@@ -20,6 +20,7 @@ dependencies:
   file_selector_windows: 0.9.3+6
   file_saver: 0.9.1
   path: ^1.9.1
+  path_provider: ^2.1.7
 
 dev_dependencies:
   flutter_test:

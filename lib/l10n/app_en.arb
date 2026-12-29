@@ -37,8 +37,8 @@
   "retrySave": "You can save the video again without re-encoding it.",
   "processingError": "Video processing failed",
   "saveError": "Couldn’t save the video",
-  "lightTheme": "Light theme",
-  "darkTheme": "Dark theme",
+  "lightTheme": "Light",
+  "darkTheme": "Dark",
   "about": "About",
   "aboutText": "FFmpeg processes your videos on this device.",
   "sample": "Sample",
@@ -88,5 +88,15 @@
       }
     }
   },
-  "pickerBusy": "The file picker is already open."
+  "pickerBusy": "The file picker is already open.",
+  "editor": "Editor",
+  "settings": "Settings",
+  "language": "Language",
+  "system": "System",
+  "appearance": "Theme",
+  "standard": "Classic",
+  "brightness": "Brightness",
+  "oledMode": "OLED themes always use a black background.",
+  "noAccent": "System colors are unavailable. Material You uses a teal palette.",
+  "prefsError": "Couldn’t save settings on this device."
 }

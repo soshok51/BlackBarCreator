@@ -13,53 +13,176 @@ import 'art.dart';
 import 'format.dart';
 import 'compress.dart';
 import 'video.dart';
+import 'preferences.dart';
+import 'settings.dart';
 
-void main() => runApp(const BlackBarCreator());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final file = await preferencesFile();
+  runApp(
+    BlackBarCreator(
+      initial: Preferences.read(file),
+      initialAccent: await systemAccent(),
+      onSave: (value) => value.save(file),
+    ),
+  );
+}
 
 class BlackBarCreator extends StatefulWidget {
-  const BlackBarCreator({super.key});
+  const BlackBarCreator({
+    super.key,
+    this.initial = const Preferences(),
+    this.initialAccent,
+    this.onSave,
+  });
+  final Preferences initial;
+  final Color? initialAccent;
+  final bool Function(Preferences)? onSave;
+
   @override
   State<BlackBarCreator> createState() => _AppState();
 }
 
-class _AppState extends State<BlackBarCreator> {
-  ThemeMode mode = ThemeMode.system;
-  ThemeData theme(Brightness brightness) {
-    final colors = ColorScheme.fromSeed(
-      seedColor: const Color(0xff6750bc),
-      brightness: brightness,
-    );
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: colors,
-      scaffoldBackgroundColor: colors.surfaceContainerLow,
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(14)),
-        ),
-      ),
-    );
+class _AppState extends State<BlackBarCreator> with WidgetsBindingObserver {
+  late Preferences prefs = widget.initial;
+  late Color? accent = widget.initialAccent;
+  int tab = 0;
+  bool saveError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) refreshAccent();
+  }
+
+  Future<void> refreshAccent() async {
+    final color = await systemAccent();
+    if (mounted && color != accent) setState(() => accent = color);
+  }
+
+  void update(Preferences next) {
+    final saved = widget.onSave?.call(next) ?? true;
+    setState(() {
+      prefs = next;
+      saveError = !saved;
+    });
+  }
+
+  void select(int index) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => tab = index);
   }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'BlackBarCreator',
     debugShowCheckedModeBanner: false,
-    theme: theme(Brightness.light),
-    darkTheme: theme(Brightness.dark),
-    themeMode: mode,
+    theme: prefs.theme(Brightness.light, accent),
+    darkTheme: prefs.theme(Brightness.dark, accent),
+    themeMode: prefs.style.oledBlack ? ThemeMode.dark : prefs.mode,
+    locale: prefs.language.locale,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
-    home: Editor(
-      onTheme: (dark) =>
-          setState(() => mode = dark ? ThemeMode.dark : ThemeMode.light),
-    ),
+    home: Builder(builder: home),
   );
+
+  Widget home(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    return PopScope(
+      canPop: tab == 0,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && tab != 0) select(0);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          titleSpacing: 18,
+          centerTitle: false,
+          title: Row(
+            children: [
+              const Mark(size: 34),
+              const SizedBox(width: 11),
+              Flexible(
+                child: FittedBox(
+                  child: Text(
+                    tab == 0 ? 'BlackBarCreator' : strings.settings,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -.7,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            IconButton(
+              tooltip: strings.about,
+              icon: const Icon(Icons.info_outline_rounded),
+              onPressed: () => showAboutDialog(
+                context: context,
+                applicationName: 'BlackBarCreator',
+                applicationIcon: const Mark(),
+                applicationVersion: '1.5.0',
+                applicationLegalese: '© 2026 soshok51 · GPL-3.0',
+                children: [
+                  Text(strings.aboutText),
+                  const SizedBox(height: 12),
+                  const SelectableText('github.com/soshok51/BlackBarCreator'),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
+        ),
+        body: IndexedStack(
+          index: tab,
+          sizing: StackFit.expand,
+          children: [
+            const Editor(),
+            SettingsPage(
+              prefs: prefs,
+              accent: accent,
+              onChanged: update,
+              saveError: saveError,
+            ),
+          ],
+        ),
+        bottomNavigationBar: NavigationBar(
+          height: 68,
+          selectedIndex: tab,
+          onDestinationSelected: select,
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.movie_outlined),
+              selectedIcon: const Icon(Icons.movie_rounded),
+              label: strings.editor,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.settings_outlined),
+              selectedIcon: const Icon(Icons.settings_rounded),
+              label: strings.settings,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class Editor extends StatefulWidget {
-  const Editor({super.key, required this.onTheme});
-  final ValueChanged<bool> onTheme;
+  const Editor({super.key});
   @override
   State<Editor> createState() => _EditorState();
 }
@@ -326,94 +449,43 @@ class _EditorState extends State<Editor> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = colors.brightness == Brightness.dark;
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: colors.surfaceContainerLow,
-        titleSpacing: 18,
-        centerTitle: false,
-        title: const Row(
-          children: [
-            Mark(size: 34),
-            SizedBox(width: 11),
-            Flexible(
-              child: FittedBox(
-                child: Text(
-                  'BlackBarCreator',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -.7,
-                  ),
-                ),
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final wide = bounds.maxWidth >= 860;
+          final gap = wide ? 24.0 : 14.0;
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(gap, 10, gap, gap),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1180),
+                child: wide
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: preview(
+                              (bounds.maxHeight - 200).clamp(372, 624),
+                            ),
+                          ),
+                          SizedBox(width: gap),
+                          SizedBox(
+                            width: math.min(460, bounds.maxWidth * .47),
+                            child: controls(),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        children: [
+                          preview((bounds.maxHeight * .27).clamp(168, 360)),
+                          SizedBox(height: gap),
+                          controls(),
+                        ],
+                      ),
               ),
             ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: dark ? strings.lightTheme : strings.darkTheme,
-            onPressed: () => widget.onTheme(!dark),
-            icon: Icon(
-              dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-            ),
-          ),
-          IconButton(
-            tooltip: strings.about,
-            icon: const Icon(Icons.info_outline_rounded),
-            onPressed: () => showAboutDialog(
-              context: context,
-              applicationName: 'BlackBarCreator',
-              applicationIcon: const Mark(),
-              applicationVersion: '1.4.0',
-              applicationLegalese: '© 2026 soshok51 · GPL-3.0',
-              children: [
-                Text(strings.aboutText),
-                const SizedBox(height: 12),
-                const SelectableText('github.com/soshok51/BlackBarCreator'),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-        ],
-      ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, bounds) {
-            final wide = bounds.maxWidth >= 860;
-            final gap = wide ? 24.0 : 14.0;
-            return SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(gap, 10, gap, gap),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1180),
-                  child: wide
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: preview(
-                                (bounds.maxHeight - 200).clamp(372, 624),
-                              ),
-                            ),
-                            SizedBox(width: gap),
-                            SizedBox(
-                              width: math.min(460, bounds.maxWidth * .47),
-                              child: controls(),
-                            ),
-                          ],
-                        )
-                      : Column(
-                          children: [
-                            preview((bounds.maxHeight * .32).clamp(208, 380)),
-                            SizedBox(height: gap),
-                            controls(),
-                          ],
-                        ),
-                ),
-              ),
-            );
-          },
-        ),
+          );
+        },
       ),
     );
   }

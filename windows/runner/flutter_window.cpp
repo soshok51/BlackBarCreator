@@ -1,5 +1,8 @@
 #include "flutter_window.h"
 
+#include <dwmapi.h>
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -25,6 +28,22 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  flutter::MethodChannel<flutter::EncodableValue> appearance(
+      flutter_controller_->engine()->messenger(), "blackbar/appearance",
+      &flutter::StandardMethodCodec::GetInstance());
+  appearance.SetMethodCallHandler([](const auto& call, auto result) {
+    if (call.method_name() != "accent") {
+      result->NotImplemented();
+      return;
+    }
+    DWORD color = 0;
+    BOOL opaque = FALSE;
+    if (SUCCEEDED(DwmGetColorizationColor(&color, &opaque))) {
+      result->Success(flutter::EncodableValue(static_cast<int>(color & 0xFFFFFF)));
+    } else {
+      result->Success();
+    }
+  });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {

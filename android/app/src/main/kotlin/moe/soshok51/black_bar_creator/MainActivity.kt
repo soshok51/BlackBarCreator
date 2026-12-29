@@ -2,6 +2,7 @@ package moe.soshok51.black_bar_creator
 
 import android.app.Activity
 import android.content.Intent
+import android.os.Build
 import android.provider.OpenableColumns
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -13,6 +14,16 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "blackbar/appearance")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "accent") {
+                    result.notImplemented()
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    result.success(runCatching { getColor(android.R.color.system_accent1_600) }.getOrNull())
+                } else {
+                    result.success(null)
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "blackbar/video")
             .setMethodCallHandler { call, result ->
                 when {

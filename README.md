@@ -10,7 +10,7 @@
 
 BlackBarCreator adds black bars around your video to fit a new aspect ratio. It keeps the entire picture in frame without stretching it. All processing happens on your device.
 
-The app uses the first language in your system preferences that it supports (English or Russian). It defaults to English if neither is listed.
+By default, the app uses the first language in your system preferences that it supports (English or Russian). It defaults to English if neither is listed.
 
 ![Selecting a portrait aspect ratio in BlackBarCreator](docs/desktop.png)
 
@@ -22,6 +22,16 @@ The app uses the first language in your system preferences that it supports (Eng
 4. Click **Export MP4** and keep the app open. When processing finishes, choose where to save the file. If you close the save dialog, you can still save the finished video until you change the settings or quit the app.
 
 For example, to turn a 1920 × 1080 landscape video into a 9:16 portrait video for social media, choose 1080 × 1920. To keep the picture at its original width, choose **Add bars only**. In this example, the output is 1926 × 3424, with narrow bars on the sides to achieve an exact 9:16 aspect ratio.
+
+## Language and appearance
+
+Open **Settings** in the bottom navigation bar. Changes apply immediately and are saved on this device. Switching tabs keeps the current video and frame dimensions.
+
+- **Language** follows your system preferences by default. Choose **English** or **Русский** to override them. Choose **System** to switch back.
+- **Classic** uses the original purple palette. **Material You** uses the system accent on Android 12+, Windows and macOS, with a teal fallback if the accent is unavailable. Both themes support system, light and dark modes.
+- **OLED** and **Material You OLED** always use a pure black background. Switching back to a regular theme restores your previous brightness setting.
+
+![Settings with Material You OLED selected](docs/settings.png)
 
 ## Installation
 
@@ -74,7 +84,7 @@ flutter build macos --release
 
 For additional checks, install FFmpeg 9.1 with libx264 and make sure both `ffmpeg` and `ffprobe` are on your `PATH`. Run `dart run tool/check.dart`. The test generates short clips, checks every pixel in the black bars, and verifies orientation, dimensions, and audio presence. For color clips in several pixel formats, it compares file sizes, measures luma PSNR with the bars removed, and compares AAC packets byte for byte.
 
-[GitHub Actions](.github/workflows/build.yml) builds all three versions when you run the workflow manually or push a tag such as `v1.4.0`.
+[GitHub Actions](.github/workflows/build.yml) builds all three versions when you run the workflow manually or push a tag such as `v1.5.0`.
 
 For Android builds in Actions, set the `ANDROID_KEYSTORE` secret to a Base64-encoded PKCS#12 keystore with the alias `blackbar`. Store the password in `ANDROID_STORE_PASSWORD`. For local builds, set `ANDROID_KEY_PATH` to the keystore path and `ANDROID_STORE_PASSWORD` to its password. Local builds use the debug signing key if you omit the keystore path.
 

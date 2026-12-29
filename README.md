@@ -10,6 +10,8 @@
 
 BlackBarCreator adds black bars around your video to fit a new aspect ratio. It keeps the entire picture in frame without stretching it. All processing happens on your device.
 
+The app uses the first language in your system preferences that it supports (English or Russian). It defaults to English if neither is listed.
+
 ![Selecting a portrait aspect ratio in BlackBarCreator](docs/desktop.png)
 
 ## How to use BlackBarCreator
@@ -72,7 +74,7 @@ flutter build macos --release
 
 For additional checks, install FFmpeg 9.1 with libx264 and make sure both `ffmpeg` and `ffprobe` are on your `PATH`. Run `dart run tool/check.dart`. The test generates short clips, checks every pixel in the black bars, and verifies orientation, dimensions, and audio presence. For color clips in several pixel formats, it compares file sizes, measures luma PSNR with the bars removed, and compares AAC packets byte for byte.
 
-[GitHub Actions](.github/workflows/build.yml) builds all three versions when you run the workflow manually or push a tag such as `v1.3.0`.
+[GitHub Actions](.github/workflows/build.yml) builds all three versions when you run the workflow manually or push a tag such as `v1.4.0`.
 
 For Android builds in Actions, set the `ANDROID_KEYSTORE` secret to a Base64-encoded PKCS#12 keystore with the alias `blackbar`. Store the password in `ANDROID_STORE_PASSWORD`. For local builds, set `ANDROID_KEY_PATH` to the keystore path and `ANDROID_STORE_PASSWORD` to its password. Local builds use the debug signing key if you omit the keystore path.
 

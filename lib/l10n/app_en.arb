@@ -1,0 +1,92 @@
+{
+  "@@locale": "en",
+  "close": "Close",
+  "opening": "Opening video…",
+  "unknownCodec": "unknown",
+  "fallbackTitle": "Save as H.264?",
+  "fallbackMessage": "The source codec is {codec}. BlackBarCreator can’t encode video in this format.",
+  "@fallbackMessage": {
+    "placeholders": {
+      "codec": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "useAvc": "Use H.264",
+  "openFailed": "Couldn’t open the video",
+  "preparing": "Preparing…",
+  "processing": "Processing video",
+  "analyzing": "Analyzing video",
+  "compressing": "Compressing video",
+  "adjusting": "Adjusting file size",
+  "exportCancelled": "Export canceled",
+  "saving": "Saving…",
+  "saveVideo": "Save video",
+  "saved": "Saved · {before} → {after}",
+  "@saved": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "retrySave": "You can save the video again without re-encoding it.",
+  "processingError": "Video processing failed",
+  "saveError": "Couldn’t save the video",
+  "lightTheme": "Light theme",
+  "darkTheme": "Dark theme",
+  "about": "About",
+  "aboutText": "FFmpeg processes your videos on this device.",
+  "sample": "Sample",
+  "selectVideo": "Select video",
+  "replaceVideo": "Replace video",
+  "aspectRatio": "Aspect ratio",
+  "width": "Width",
+  "swap": "Swap width and height",
+  "height": "Height",
+  "resolution": "Resolution",
+  "barsOnly": "Add bars only",
+  "sizeHint": "The file size will be close to the original.",
+  "targetSize": "Target file size ≈ {size}",
+  "@targetSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "invalidSize": "Use even dimensions from 16 to 8192 pixels, up to 32 MP per frame.",
+  "tooLarge": "The frame is too large. Choose a lower resolution.",
+  "sourceCodec": "Source codec",
+  "cancelling": "Canceling…",
+  "cancelError": "Couldn’t cancel the export",
+  "cancelExport": "Cancel",
+  "exportMp4": "Export MP4",
+  "saveMp4": "Save MP4",
+  "custom": "Custom",
+  "video": "Video",
+  "noAccess": "Can’t access the video.",
+  "noTrack": "Couldn’t read the video track.",
+  "noMetadata": "Couldn’t determine the file size or duration. Select a local copy of the video.",
+  "megabytes": "{value} MB",
+  "@megabytes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "kilobytes": "{value} KB",
+  "@kilobytes": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "pickerBusy": "The file picker is already open."
+}

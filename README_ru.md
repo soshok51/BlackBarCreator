@@ -6,11 +6,13 @@
 
 # BlackBarCreator
 
-[Скачать последнюю версию](https://github.com/soshok51/BlackBarCreator/releases/latest) · [Сборки](https://github.com/soshok51/BlackBarCreator/actions/workflows/build.yml) · [Сообщить об ошибке](https://github.com/soshok51/BlackBarCreator/issues)
+[English](README.md) · [Скачать последнюю версию](https://github.com/soshok51/BlackBarCreator/releases/latest) · [Сборки](https://github.com/soshok51/BlackBarCreator/actions/workflows/build.yml) · [Сообщить об ошибке](https://github.com/soshok51/BlackBarCreator/issues)
 
 BlackBarCreator добавляет чёрные полосы по краям видео. Картинка остаётся целой и сохраняет свои пропорции. Всё обрабатывается на устройстве.
 
-![Выбор вертикального кадра в BlackBarCreator](docs/desktop.png)
+Приложение выбирает первый поддерживаемый язык из системного списка предпочтений. Если в списке нет ни русского, ни английского, интерфейс будет на английском.
+
+![Выбор вертикального кадра в BlackBarCreator](docs/desktop-ru.png)
 
 ## Как пользоваться
 
@@ -72,7 +74,7 @@ flutter build macos --release
 
 Для дополнительной проверки установите FFmpeg 9.1 с libx264 и ffprobe в PATH и выполните `dart run tool/check.dart`. Тест создаёт короткие клипы и проверяет каждый пиксель полей, ориентацию, размер и наличие звука. На цветных роликах с разным форматом пикселей тест сравнивает размеры файлов, измеряет PSNR по яркости без полей и побайтово сравнивает пакеты AAC.
 
-[GitHub Actions](.github/workflows/build.yml) собирает три варианта при ручном запуске или отправке тега вида `v1.3.0`. Для Android в Actions задайте секреты `ANDROID_KEYSTORE` (PKCS#12 в Base64 с псевдонимом blackbar) и `ANDROID_STORE_PASSWORD`. При локальной сборке задайте путь к этому файлу в `ANDROID_KEY_PATH` и пароль в `ANDROID_STORE_PASSWORD`. Без пути к ключу локальная сборка использует отладочную подпись.
+[GitHub Actions](.github/workflows/build.yml) собирает три варианта при ручном запуске или отправке тега вида `v1.4.0`. Для Android в Actions задайте секреты `ANDROID_KEYSTORE` (PKCS#12 в Base64 с псевдонимом blackbar) и `ANDROID_STORE_PASSWORD`. При локальной сборке задайте путь к этому файлу в `ANDROID_KEY_PATH` и пароль в `ANDROID_STORE_PASSWORD`. Без пути к ключу локальная сборка использует отладочную подпись.
 
 ## Лицензия
 

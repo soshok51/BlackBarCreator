@@ -5,6 +5,9 @@ import 'package:file_saver/file_saver.dart';
 import 'package:material_ui/material_ui.dart' hide Clip;
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
+import 'package:intl/intl.dart' show NumberFormat;
+
+import 'l10n/generated/app_localizations.dart';
 
 import 'art.dart';
 import 'format.dart';
@@ -45,9 +48,8 @@ class _AppState extends State<BlackBarCreator> {
     theme: theme(Brightness.light),
     darkTheme: theme(Brightness.dark),
     themeMode: mode,
-    locale: const Locale('ru'),
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    supportedLocales: const [Locale('ru')],
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: Editor(
       onTheme: (dark) =>
           setState(() => mode = dark ? ThemeMode.dark : ThemeMode.light),
@@ -62,7 +64,40 @@ class Editor extends StatefulWidget {
   State<Editor> createState() => _EditorState();
 }
 
+enum _Phase {
+  opening,
+  preparing,
+  processing,
+  analyzing,
+  compressing,
+  adjusting,
+  saving,
+  cancelling,
+}
+
+String formatFileSize(AppLocalizations strings, int bytes) {
+  final mb = bytes >= 1000000;
+  final value = NumberFormat(
+    '0.0',
+    strings.localeName,
+  ).format(bytes / (mb ? 1000000 : 1000));
+  return mb ? strings.megabytes(value) : strings.kilobytes(value);
+}
+
 class _EditorState extends State<Editor> {
+  AppLocalizations get strings => AppLocalizations.of(context);
+
+  String get status => switch (phase) {
+    _Phase.opening => strings.opening,
+    _Phase.preparing => strings.preparing,
+    _Phase.processing => strings.processing,
+    _Phase.analyzing => strings.analyzing,
+    _Phase.compressing => strings.compressing,
+    _Phase.adjusting => strings.adjusting,
+    _Phase.saving => strings.saving,
+    _Phase.cancelling => strings.cancelling,
+  };
+
   final width = TextEditingController(text: '1080');
   final height = TextEditingController(text: '1920');
   Preset? preset = Preset.vertical;
@@ -71,7 +106,7 @@ class _EditorState extends State<Editor> {
   Encoding? job;
   bool busy = false;
   double? progress;
-  String status = '';
+  _Phase phase = _Phase.opening;
   File? rendered;
 
   Pixels get source => clip?.size ?? (width: 1920, height: 1080);
@@ -128,13 +163,18 @@ class _EditorState extends State<Editor> {
       builder: (context) => AlertDialog(
         title: Text(title),
         scrollable: true,
-        content: SelectableText(
-          error is FormatException ? error.message : '$error',
-        ),
+        content: SelectableText(switch (error) {
+          VideoFailure.noAccess => strings.noAccess,
+          VideoFailure.noTrack => strings.noTrack,
+          VideoFailure.noMetadata => strings.noMetadata,
+          PlatformException(code: 'busy') => strings.pickerBusy,
+          FormatException(:final message) => message,
+          _ => '$error',
+        }),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Закрыть'),
+            child: Text(strings.close),
           ),
         ],
       ),
@@ -144,28 +184,27 @@ class _EditorState extends State<Editor> {
   Future<void> pick() async {
     setState(() {
       busy = true;
-      status = 'Открываем видео…';
+      phase = _Phase.opening;
     });
     try {
-      final next = await Clip.pick();
+      final next = await Clip.pick(strings.video);
       if (!mounted || next == null) return;
       if (next.budget.matchingCodec == null) {
-        final codec = next.budget.sourceCodec?.toUpperCase() ?? 'неизвестен';
+        final codec =
+            next.budget.sourceCodec?.toUpperCase() ?? strings.unknownCodec;
         final useAvc = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Сохранить в H.264?'),
-            content: Text(
-              'Исходный кодек — $codec. Приложение не поддерживает кодирование видео в этом формате.',
-            ),
+            title: Text(strings.fallbackTitle),
+            content: Text(strings.fallbackMessage(codec)),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Отмена'),
+                child: Text(strings.cancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Использовать H.264'),
+                child: Text(strings.useAvc),
               ),
             ],
           ),
@@ -174,7 +213,8 @@ class _EditorState extends State<Editor> {
       }
       change(() => clip = next);
     } catch (e) {
-      await report('Не удалось открыть видео', e);
+      if (!mounted) return;
+      await report(strings.openFailed, e);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -189,7 +229,7 @@ class _EditorState extends State<Editor> {
     setState(() {
       busy = true;
       progress = null;
-      status = 'Подготовка…';
+      phase = _Phase.preparing;
     });
     Directory? temp;
     try {
@@ -200,7 +240,7 @@ class _EditorState extends State<Editor> {
         if (!mounted) return;
         setState(() {
           job = current;
-          status = 'Обработка видео';
+          phase = _Phase.processing;
         });
         final success = await compress(
           open: input.file.open,
@@ -211,10 +251,10 @@ class _EditorState extends State<Editor> {
           execute: (args, stage) async {
             if (!mounted || current.cancelled) return false;
             setState(() {
-              status = switch (stage) {
-                1 => 'Анализ',
-                2 => 'Сжатие',
-                _ => 'Уточнение размера',
+              phase = switch (stage) {
+                1 => _Phase.analyzing,
+                2 => _Phase.compressing,
+                _ => _Phase.adjusting,
               };
               progress = stage == 2 ? 0.35 : 0;
             });
@@ -233,7 +273,7 @@ class _EditorState extends State<Editor> {
         );
         if (!mounted) return;
         if (!success || current.cancelled) {
-          notify('Экспорт отменён');
+          notify(strings.exportCancelled);
           return;
         }
         rendered = output;
@@ -242,29 +282,34 @@ class _EditorState extends State<Editor> {
       if (!mounted) return;
       setState(() {
         job = null;
-        status = 'Сохранение…';
+        phase = _Phase.saving;
         progress = null;
       });
       final actual = await rendered!.length();
+      if (!mounted) return;
       final result = await FileSaver.instance.saveAs(
         name: name,
         filePath: rendered!.path,
         fileExtension: 'mp4',
         mimeType: MimeType.mp4Video,
-        dialogTitle: 'Сохранить видео',
+        dialogTitle: strings.saveVideo,
       );
       if (!mounted) return;
       if (result != null && result.isNotEmpty) {
         discard();
         notify(
-          'Сохранено · ${fileSize(input.budget.bytes)} → ${fileSize(actual)}',
+          strings.saved(
+            formatFileSize(strings, input.budget.bytes),
+            formatFileSize(strings, actual),
+          ),
         );
       } else {
-        notify('Вы можете сохранить видео без повторной обработки');
+        notify(strings.retrySave);
       }
     } catch (e) {
+      if (!mounted) return;
       await report(
-        rendered == null ? 'Ошибка обработки' : 'Ошибка сохранения',
+        rendered == null ? strings.processingError : strings.saveError,
         e,
       );
     } finally {
@@ -306,27 +351,25 @@ class _EditorState extends State<Editor> {
         ),
         actions: [
           IconButton(
-            tooltip: dark ? 'Светлая тема' : 'Тёмная тема',
+            tooltip: dark ? strings.lightTheme : strings.darkTheme,
             onPressed: () => widget.onTheme(!dark),
             icon: Icon(
               dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
             ),
           ),
           IconButton(
-            tooltip: 'О приложении',
+            tooltip: strings.about,
             icon: const Icon(Icons.info_outline_rounded),
             onPressed: () => showAboutDialog(
               context: context,
               applicationName: 'BlackBarCreator',
               applicationIcon: const Mark(),
-              applicationVersion: '1.3.0',
+              applicationVersion: '1.4.0',
               applicationLegalese: '© 2026 soshok51 · GPL-3.0',
-              children: const [
-                Text(
-                  'Видео обрабатывается на устройстве с помощью FFmpeg и x264.',
-                ),
-                SizedBox(height: 12),
-                SelectableText('github.com/soshok51/BlackBarCreator'),
+              children: [
+                Text(strings.aboutText),
+                const SizedBox(height: 12),
+                const SelectableText('github.com/soshok51/BlackBarCreator'),
               ],
             ),
           ),
@@ -444,7 +487,7 @@ class _EditorState extends State<Editor> {
                           horizontal: 10,
                           vertical: 5,
                         ),
-                        child: Text('Пример', style: fonts.labelMedium),
+                        child: Text(strings.sample, style: fonts.labelMedium),
                       ),
                     ),
                   ),
@@ -457,7 +500,7 @@ class _EditorState extends State<Editor> {
                 ? FilledButton.tonalIcon(
                     onPressed: busy ? null : pick,
                     icon: const Icon(Icons.video_file_outlined),
-                    label: const Text('Выбрать видео'),
+                    label: Text(strings.selectVideo),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(double.infinity, 50),
                     ),
@@ -484,7 +527,7 @@ class _EditorState extends State<Editor> {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Заменить видео',
+                        tooltip: strings.replaceVideo,
                         onPressed: busy ? null : pick,
                         icon: const Icon(Icons.sync_rounded),
                       ),
@@ -507,7 +550,7 @@ class _EditorState extends State<Editor> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Формат кадра',
+              strings.aspectRatio,
               style: fonts.titleLarge?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 16),
@@ -535,7 +578,7 @@ class _EditorState extends State<Editor> {
             if (custom)
               Row(
                 children: [
-                  dimension(width, 'Ширина'),
+                  dimension(width, strings.width),
                   IconButton(
                     onPressed: busy
                         ? null
@@ -544,15 +587,15 @@ class _EditorState extends State<Editor> {
                             width.text = height.text;
                             height.text = first;
                           }),
-                    tooltip: 'Поменять местами',
+                    tooltip: strings.swap,
                     icon: const Icon(Icons.swap_horiz_rounded),
                   ),
-                  dimension(height, 'Высота'),
+                  dimension(height, strings.height),
                 ],
               )
             else
               DropdownButtonFormField<int>(
-                decoration: const InputDecoration(labelText: 'Разрешение'),
+                decoration: InputDecoration(labelText: strings.resolution),
                 initialValue: edge,
                 isExpanded: true,
                 items: [
@@ -560,9 +603,7 @@ class _EditorState extends State<Editor> {
                     DropdownMenuItem(
                       value: n,
                       child: Text(
-                        n == 0
-                            ? 'Только добавить поля'
-                            : '${preset!.at(n).label} px',
+                        n == 0 ? strings.barsOnly : '${preset!.at(n).label} px',
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -572,16 +613,16 @@ class _EditorState extends State<Editor> {
             const SizedBox(height: 18),
             Text(
               clip == null
-                  ? 'Размер файла — примерно как у исходника'
-                  : 'Целевой размер файла ≈ ${fileSize(clip!.budget.bytes)}',
+                  ? strings.sizeHint
+                  : strings.targetSize(
+                      formatFileSize(strings, clip!.budget.bytes),
+                    ),
               style: fonts.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: 20),
             if (!target.valid)
               Text(
-                custom
-                    ? 'Укажите чётные размеры от 16 до 8192 пикселей, до 32 Мп.'
-                    : 'Кадр слишком большой. Выберите меньшее разрешение.',
+                custom ? strings.invalidSize : strings.tooLarge,
                 style: fonts.bodyMedium?.copyWith(color: colors.error),
               )
             else
@@ -595,7 +636,7 @@ class _EditorState extends State<Editor> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      '${target.label}  ·  MP4  ·  ${clip?.budget.outputCodec.label ?? 'Исходный кодек'}',
+                      '${target.label}  ·  MP4  ·  ${clip?.budget.outputCodec.label ?? strings.sourceCodec}',
                       style: fonts.labelLarge,
                     ),
                   ),
@@ -624,13 +665,14 @@ class _EditorState extends State<Editor> {
                               try {
                                 await active.cancel();
                                 if (mounted && job == active) {
-                                  setState(() => status = 'Отмена…');
+                                  setState(() => phase = _Phase.cancelling);
                                 }
                               } catch (e) {
-                                await report('Не удалось отменить экспорт', e);
+                                if (!mounted) return;
+                                await report(strings.cancelError, e);
                               }
                             },
-                      child: const Text('Отменить'),
+                      child: Text(strings.cancelExport),
                     ),
                 ],
               ),
@@ -640,7 +682,7 @@ class _EditorState extends State<Editor> {
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 54)),
                 icon: const Icon(Icons.save_alt_rounded),
                 label: Text(
-                  rendered == null ? 'Экспортировать MP4' : 'Сохранить MP4',
+                  rendered == null ? strings.exportMp4 : strings.saveMp4,
                 ),
               ),
           ],
@@ -712,7 +754,7 @@ class _EditorState extends State<Editor> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  item?.label ?? 'Свой',
+                  item?.label ?? strings.custom,
                   style: fonts.labelLarge?.copyWith(color: tint),
                 ),
               ],

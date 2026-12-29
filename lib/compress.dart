@@ -63,10 +63,6 @@ class Budget {
   }
 }
 
-String fileSize(int bytes) => bytes >= 1000000
-    ? '${(bytes / 1000000).toStringAsFixed(1)} МБ'
-    : '${(bytes / 1000).toStringAsFixed(1)} КБ';
-
 /// All passes read the original. Reusing the motion analysis avoids a third
 /// full analysis when the actual muxed size needs a correction.
 Future<bool> compress({

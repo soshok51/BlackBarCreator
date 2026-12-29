@@ -13,6 +13,8 @@ import 'package:path/path.dart' as p;
 import 'format.dart';
 import 'compress.dart';
 
+enum VideoFailure implements Exception { noAccess, noTrack, noMetadata }
+
 class VideoFile {
   const VideoFile(this.path, this.name, [this.length]);
   final int? length;
@@ -23,12 +25,12 @@ class VideoFile {
     if (!Platform.isAndroid) return path;
     final url = await FFmpegKitConfig.getSafParameterForRead(path);
     if (url == null || url.isEmpty) {
-      throw const FormatException('Нет доступа к видео.');
+      throw VideoFailure.noAccess;
     }
     return url;
   }
 
-  static Future<VideoFile?> choose() async {
+  static Future<VideoFile?> choose(String label) async {
     if (Platform.isAndroid) {
       final result = await const MethodChannel('blackbar/video')
           .invokeListMethod<String>('pick');
@@ -40,9 +42,9 @@ class VideoFile {
       );
     }
     final file = await FileSelectorPlatform.instance.openFile(
-      acceptedTypeGroups: const [
+      acceptedTypeGroups: [
         XTypeGroup(
-          label: 'Видео',
+          label: label,
           extensions: [
             'mp4',
             'mov',
@@ -77,8 +79,8 @@ class Clip {
   double get duration => budget.seconds;
   final Uint8List? frame;
 
-  static Future<Clip?> pick() async {
-    final file = await VideoFile.choose();
+  static Future<Clip?> pick(String videoLabel) async {
+    final file = await VideoFile.choose(videoLabel);
     if (file == null) return null;
     final probe = await FFprobeKit.getMediaInformation(await file.open());
     final media = probe.getMediaInformation();
@@ -93,7 +95,7 @@ class Clip {
     if (video == null ||
         (video.getWidth() ?? 0) <= 0 ||
         (video.getHeight() ?? 0) <= 0) {
-      throw const FormatException('Не удалось прочитать видеодорожку.');
+      throw VideoFailure.noTrack;
     }
     final sideData = video.getProperty('side_data_list') as List? ?? [];
     final rotation =
@@ -119,9 +121,7 @@ class Clip {
         ? (file.length ?? int.tryParse(media?.getSize() ?? '') ?? 0)
         : await File(file.path).length();
     if (bytes <= 0 || !seconds.isFinite || seconds <= 0) {
-      throw const FormatException(
-        'Не удалось определить размер или длительность. Выберите локальную копию видео.',
-      );
+      throw VideoFailure.noMetadata;
     }
     final audio = media
         ?.getStreams()

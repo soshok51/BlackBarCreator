@@ -50,3 +50,6 @@ app.*.map.json
 *.keystore
 *.jks
 key.properties
+
+# Generated from lib/l10n/*.arb by Flutter
+/lib/l10n/generated/

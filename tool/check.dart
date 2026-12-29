@@ -42,7 +42,22 @@ Future<void> main() async {
       'copy',
       portrait,
     ]);
+    final anamorphic = '${dir.path}/anamorphic.mp4';
+    await run('ffmpeg', [
+      '-i',
+      original,
+      '-an',
+      '-vf',
+      'setsar=3/4',
+      '-c:v',
+      'libx264',
+      anamorphic,
+    ]);
+    const inputSize = (width: 320, height: 180);
     for (final (source, target, nativeSize, rectangle) in [
+      (anamorphic, (width: 400, height: 300), null, '400:300:0:0'),
+      (original, Preset.square.expand(inputSize), inputSize, '320:180:0:70'),
+      (original, (width: 478, height: 352), null, '478:268:0:42'),
       (original, (width: 180, height: 320), null, '180:102:0:109'),
       (portrait, (width: 320, height: 180), null, '102:180:109:0'),
       (
@@ -53,7 +68,7 @@ Future<void> main() async {
       ),
       (original, (width: 512, height: 288), null, '512:288:0:0'),
     ]) {
-      final result = '${dir.path}/out-${target.width}.mp4';
+      final result = '${dir.path}/out-${target.width}x${target.height}.mp4';
       await run(
         'ffmpeg',
         encodeArgs(

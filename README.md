@@ -58,3 +58,9 @@ flutter build ios --release --no-codesign
 ## Лицензия
 
 BlackBarCreator распространяется по [GNU GPL v3](LICENSE). В приложение входят [FFmpegKit Minimal GPL](https://pub.dev/packages/ffmpeg_kit_flutter_new_min_gpl/versions/4.0.2), [FFmpeg](https://ffmpeg.org/) и [x264](https://www.videolan.org/developers/x264.html). [Исходники и инструкции сборки FFmpegKit](https://github.com/sk3llo/ffmpeg_kit_flutter) и [нативные библиотеки с уведомлениями о лицензиях](https://github.com/sk3llo/ffmpeg_kit_flutter/releases/tag/9.1.1-min-gpl) доступны у разработчика пакета. Лицензии Flutter и Dart-зависимостей доступны через «О приложении».
+
+### Исходники нативных зависимостей
+
+- Для Android используется [FFmpegKit Min GPL 3.0.1 из Maven Central](https://repo.maven.apache.org/maven2/com/antonkarpenko/ffmpeg-kit-min-gpl/3.0.1/). Android и Apple используют [скрипты сборки FFmpegKit 9.1.1](https://github.com/sk3llo/ffmpeg-kit/tree/android-apple-9.1.1), [FFmpeg n9.1](https://github.com/FFmpeg/FFmpeg/tree/n9.1) и [x264](https://github.com/arthenica/x264/tree/b35605ace3dd).
+- В архиве с версией для Windows смотрите папку `licenses/ffmpeg_kit_flutter_new_min_gpl`.
+- В релизе есть архив `BlackBarCreator-Licenses.zip`. Файлы `NOTICE.txt` содержат версии, ссылки на исходники и список изменений для каждой платформы.

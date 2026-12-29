@@ -130,6 +130,7 @@ class Clip {
     final budget = Budget(
       bytes,
       seconds,
+      sourceCodec: video.getCodec(),
       audioCodec: audio?.getCodec(),
       audioBps: int.tryParse(audio?.getBitrate() ?? ''),
       tenBit: video.getFormat()?.contains('10le') ?? false,

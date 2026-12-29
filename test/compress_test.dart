@@ -4,6 +4,16 @@ import 'package:black_bar_creator/compress.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Match FFprobe video codecs independently of extension and audio', () {
+    for (final codec in VideoCodec.values) {
+      expect(Budget(12345, 1, sourceCodec: codec.id).outputCodec, codec);
+    }
+    expect(VideoCodec.fromProbe('hvc1'), VideoCodec.hevc);
+    expect(VideoCodec.fromProbe('H265'), VideoCodec.hevc);
+    const unsupported = Budget(12345, 1, sourceCodec: 'vp9');
+    expect(unsupported.matchingCodec, isNull);
+    expect(unsupported.outputCodec, VideoCodec.avc);
+  });
   test('Audio and MP4 overhead reduce video budget', () {
     const silent = Budget(10000000, 60);
     const audio = Budget(10000000, 60, audioCodec: 'aac', audioBps: 128000);

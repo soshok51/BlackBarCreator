@@ -148,7 +148,31 @@ class _EditorState extends State<Editor> {
     });
     try {
       final next = await Clip.pick();
-      if (mounted && next != null) change(() => clip = next);
+      if (!mounted || next == null) return;
+      if (next.budget.matchingCodec == null) {
+        final codec = next.budget.sourceCodec?.toUpperCase() ?? 'неизвестен';
+        final useAvc = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Сохранить в H.264?'),
+            content: Text(
+              'Исходный кодек — $codec. Приложение не поддерживает кодирование видео в этом формате.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Отмена'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Использовать H.264'),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || useAvc != true) return;
+      }
+      change(() => clip = next);
     } catch (e) {
       await report('Не удалось открыть видео', e);
     } finally {
@@ -295,7 +319,7 @@ class _EditorState extends State<Editor> {
               context: context,
               applicationName: 'BlackBarCreator',
               applicationIcon: const Mark(),
-              applicationVersion: '1.2.0',
+              applicationVersion: '1.3.0',
               applicationLegalese: '© 2026 soshok51 · GPL-3.0',
               children: const [
                 Text(
@@ -571,7 +595,7 @@ class _EditorState extends State<Editor> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      '${target.label}  ·  MP4  ·  H.264',
+                      '${target.label}  ·  MP4  ·  ${clip?.budget.outputCodec.label ?? 'Исходный кодек'}',
                       style: fonts.labelLarge,
                     ),
                   ),

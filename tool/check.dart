@@ -33,12 +33,16 @@ Future<void> convert(
   final audio = (info['streams'] as List)
       .where((e) => e['codec_type'] == 'audio')
       .firstOrNull;
+  final video = (info['streams'] as List).firstWhere(
+    (e) => e['codec_type'] == 'video',
+  );
   final budget = Budget(
     await File(source).length(),
     double.parse(info['format']['duration']),
+    sourceCodec: video['codec_name'],
     audioCodec: audio?['codec_name'],
     audioBps: int.tryParse(audio?['bit_rate'] ?? ''),
-    tenBit: source.contains('10le'),
+    tenBit: video['pix_fmt'].toString().contains('10le'),
   );
   await compress(
     open: () async => source,
@@ -241,6 +245,60 @@ Future<void> main() async {
           throw StateError('AAC packets changed');
         }
       }
+    }
+    for (final (codec, fmt) in [
+      (VideoCodec.hevc, 'yuv420p'),
+      (VideoCodec.hevc, 'yuv420p10le'),
+      (VideoCodec.mpeg4, 'yuv420p'),
+    ]) {
+      final input = '${dir.path}/Клип ${codec.id} $fmt.mp4';
+      final output = '${dir.path}/Результат ${codec.id} $fmt.mp4';
+      await run('ffmpeg', [
+        '-f',
+        'lavfi',
+        '-i',
+        'testsrc2=s=320x180:r=25,format=$fmt',
+        '-f',
+        'lavfi',
+        '-i',
+        'sine=frequency=523',
+        '-t',
+        '4',
+        '-c:v',
+        codec.encoder,
+        '-b:v',
+        '350k',
+        '-c:a',
+        'aac',
+        input,
+      ]);
+      await convert(input, output, Preset.square.expand(inputSize), inputSize);
+      final streams =
+          jsonDecode(
+                await run('ffprobe', [
+                  '-v',
+                  'error',
+                  '-show_streams',
+                  '-of',
+                  'json',
+                  output,
+                ]),
+              )['streams']
+              as List;
+      final v = streams.first;
+      if (v['codec_name'] != codec.id ||
+          v['width'] != 320 ||
+          v['height'] != 320 ||
+          v['nb_frames'] != '100' ||
+          streams.last['codec_name'] != 'aac' ||
+          (codec == VideoCodec.hevc && v['codec_tag_string'] != 'hvc1')) {
+        throw StateError('Unexpected streams: $streams');
+      }
+      final ratio =
+          (await File(output).length()) / (await File(input).length());
+      stdout.writeln(
+        'OK ${codec.id} $fmt → ${v['codec_name']} ${v['pix_fmt']} ${v['codec_tag_string']}, 100 frames, ${(ratio * 100).toStringAsFixed(1)}%',
+      );
     }
   } finally {
     await dir.delete(recursive: true);

@@ -6,54 +6,54 @@
 
 # BlackBarCreator
 
-[Скачать последнюю версию](https://github.com/soshok51/BlackBarCreator/releases/latest) · [Сборки](https://github.com/soshok51/BlackBarCreator/actions/workflows/build.yml) · [Сообщить об ошибке](https://github.com/soshok51/BlackBarCreator/issues)
+[Русская версия](README_ru.md) · [Download the latest release](https://github.com/soshok51/BlackBarCreator/releases/latest) · [Builds](https://github.com/soshok51/BlackBarCreator/actions/workflows/build.yml) · [Report a bug](https://github.com/soshok51/BlackBarCreator/issues)
 
-BlackBarCreator добавляет чёрные полосы по краям видео. Картинка остаётся целой и сохраняет свои пропорции. Всё обрабатывается на устройстве.
+BlackBarCreator adds black bars around your video to fit a new aspect ratio. It keeps the entire picture in frame without stretching it. All processing happens on your device.
 
-![Выбор вертикального кадра в BlackBarCreator](docs/desktop.png)
+![Selecting a portrait aspect ratio in BlackBarCreator](docs/desktop.png)
 
-## Как пользоваться
+## How to use BlackBarCreator
 
-1. Нажмите **Выбрать видео**. На месте примера появится кадр из вашего ролика.
-2. Выберите **9:16**, **16:9**, **1:1**, **4:5**, **4:3**, **3:4** или **21:9**. Для своего размера нажмите **Свой** и введите ширину и высоту в пикселях. Кнопка со стрелками меняет их местами.
-3. По умолчанию выбран режим **Только добавить поля**. Программа подберёт минимальный чётный размер с нужными пропорциями, в который помещается исходная картинка. При фиксированном разрешении программа впишет картинку в кадр, при необходимости уменьшив или увеличив её.
-4. Нажмите **Экспортировать MP4** и оставьте приложение открытым. По окончании обработки выберите, куда сохранить файл. Если закрыть окно сохранения, готовый ролик можно сохранить повторно до смены настроек или выхода из приложения.
+1. Click **Select video**. A frame from your video replaces the sample image.
+2. Choose **9:16**, **16:9**, **1:1**, **4:5**, **4:3**, **3:4**, or **21:9**. For a custom size, select **Custom** and enter the width and height in pixels. Use the arrow button to swap them.
+3. The default **Add bars only** mode finds the smallest frame with even dimensions that fits the original picture at the selected aspect ratio. If you choose a fixed resolution, the app scales the picture up or down to fit.
+4. Click **Export MP4** and keep the app open. When processing finishes, choose where to save the file. If you close the save dialog, you can still save the finished video until you change the settings or quit the app.
 
-Например, для горизонтального видео 1920 × 1080 и вертикального формата 9:16 выберите 1080 × 1920 для соцсетей. Если нужно сохранить исходную ширину картинки, выберите **Только добавить поля**. Получится, например, 1926 × 3424 с небольшими дополнительными полями по бокам для точного соотношения сторон.
+For example, to turn a 1920 × 1080 landscape video into a 9:16 portrait video for social media, choose 1080 × 1920. To keep the picture at its original width, choose **Add bars only**. In this example, the output is 1926 × 3424, with narrow bars on the sides to achieve an exact 9:16 aspect ratio.
 
-## Установка
+## Installation
 
-| Система | Файл из Releases |
+| Platform | File from Releases |
 | --- | --- |
-| Android 7.0 и новее | Установите подписанный `BlackBarCreator-Android.apk`. |
-| Windows 10/11 x64 | Распакуйте весь архив `BlackBarCreator-Windows-x64.zip` и откройте `BlackBarCreator.exe`. Оставьте библиотеки и папку data рядом с программой. При ошибке MSVCP140.dll или VCRUNTIME140.dll установите [Microsoft Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe). |
-| macOS 12 и новее | Распакуйте `BlackBarCreator-macOS.zip` и перенесите приложение в «Программы». У сборки локальная подпись ad hoc, без нотариального заверения Apple. |
+| Android 7.0 or later | Install the signed `BlackBarCreator-Android.apk`. |
+| Windows 10/11 x64 | Extract the entire `BlackBarCreator-Windows-x64.zip` archive and run `BlackBarCreator.exe`. Keep the DLLs and the `data` folder next to the executable. If you see an error about MSVCP140.dll or VCRUNTIME140.dll, install the [Microsoft Visual C++ Redistributable for x64](https://aka.ms/vs/17/release/vc_redist.x64.exe). |
+| macOS 12 or later | Extract `BlackBarCreator-macOS.zip` and move the app to Applications. The build has an ad hoc signature. Apple has not notarized it. |
 
-## Видеокодек
+## Video codecs
 
-BlackBarCreator читает кодек видеодорожки через FFprobe. Расширение файла не определяет кодек. Например, если открыть MKV с HEVC, получится MP4 с HEVC.
+BlackBarCreator uses FFprobe to identify the codec of the video stream. The file extension alone doesn't tell you which codec a video uses. For example, an MKV file containing HEVC video becomes an MP4 file containing HEVC video.
 
-| Исходное видео | Экспорт в MP4 |
+| Source video | MP4 output |
 | --- | --- |
-| H.264 / AVC | H.264 через x264 |
-| H.265 / HEVC | HEVC через x265 с меткой `hvc1` |
-| MPEG-4 Part 2, включая Xvid | MPEG-4 Part 2 |
-| Другой кодек, например VP9 | Приложение предложит переход на H.264. Можно отказаться. |
+| H.264 / AVC | H.264 encoded with x264 |
+| H.265 / HEVC | HEVC encoded with x265 and tagged `hvc1` |
+| MPEG-4 Part 2, including Xvid | MPEG-4 Part 2 |
+| Other codecs, such as VP9 | The app offers to switch to H.264. You can decline. |
 
-Добавление полей требует декодирования и повторного сжатия. Профиль, битность и метаданные HDR могут отличаться. В частности, встроенный x265 на macOS может записать 8-битный исходник как HEVC Main 10. Устройство воспроизведения должно поддерживать соответствующий профиль.
+Adding bars requires decoding and re-encoding the video. The profile, bit depth, and HDR metadata may change. In particular, the bundled x265 encoder on macOS may encode an 8-bit source as HEVC Main 10. Your playback device must support the resulting profile.
 
-## Особенности экспорта
+## How export works
 
-- Цель — MP4 примерно того же размера, что и исходный файл. Программа вычитает из общего битрейта расходы на звук и контейнер, анализирует движение, затем кодирует видео в два прохода. Если результат превышает цель более чем на 0,5 %, программа по возможности повторяет второй проход с меньшим битрейтом, читая исходное видео. После сохранения отображаются оба размера.
-- Сжатие с потерями. Байт в байт размер не гарантируется. Короткие ролики, видео с очень низким битрейтом и сильно увеличенные кадры могут получиться крупнее. Простые сцены иногда занимают меньше места. Приложение не обрезает ролик для уменьшения файла.
-- Режим **Только добавить поля** сохраняет размер картинки с чётными сторонами и квадратными пикселями. Для неквадратных пикселей учитывается отображаемая ширина. Нечётные размеры округляются до чётных. При выбранном вручную разрешении картинка может масштабироваться. Из-за выравнивания цветовых каналов ширина противоположных полей иногда различается на два пикселя.
-- Первая аудиодорожка AAC или MP3 копируется. Другие аудиоформаты преобразуются в AAC. Видео без звука останется без звука. Дополнительные дорожки и субтитры не переносятся.
-- Допустимы чётные размеры от 16 до 8192 пикселей по каждой стороне, до 33 554 432 пикселей в кадре. Большие разрешения требуют больше оперативной памяти и времени.
-- Обработка использует временный файл. Оставьте место для него и для сохранённой копии. Для исходника и результата выбирайте разные имена.
+- **Target file size.** BlackBarCreator aims to produce an MP4 about the same size as the original file. It reserves part of the total bitrate for audio and container overhead, then uses two-pass encoding to distribute the remaining bitrate based on motion. If the result exceeds the target by more than 0.5%, the app tries to repeat the second pass at a lower bitrate using the original video. After you save the file, the app shows both sizes.
+- **Compression.** Encoding is lossy, and the final size can vary. Short clips, low-bitrate sources, and heavily upscaled videos may produce larger files. Simple scenes may take up less space. The app never shortens a video to meet the size target.
+- **Picture dimensions.** **Add bars only** preserves the original picture dimensions when both sides have an even number of pixels and the pixels are square. For non-square pixels, the app uses the display width. It rounds odd dimensions up to even numbers. Choosing a specific resolution may scale the picture. Chroma alignment can cause the bars on opposite sides to differ by two pixels.
+- **Audio.** The app copies the first audio track if it uses AAC or MP3 and converts other formats to AAC. Silent videos stay silent. The export omits additional audio tracks and subtitles.
+- **Resolution limits.** Width and height must each be even numbers from 16 to 8192 pixels, with a maximum of 33,554,432 pixels per frame. Higher resolutions require more memory and processing time.
+- **Storage.** Leave enough room for both the temporary file and the saved copy. Use different names for the source and output files.
 
-## Сборка из исходников
+## Building from source
 
-Проект написан на Dart с Flutter и Material 3. Для воспроизведения сборки используйте Flutter 3.50.4 и зависимости из `pubspec.lock`. Для Android нужны Android SDK и JDK 17, для Windows — Visual Studio с C++ для настольных приложений, для macOS — Xcode на Mac.
+BlackBarCreator uses Dart, Flutter, and Material 3. To reproduce the build, use Flutter 3.50.4 and the dependencies pinned in `pubspec.lock`. Android builds require the Android SDK and JDK 17. Windows builds require Visual Studio with the **Desktop development with C++** workload. macOS builds require Xcode on a Mac.
 
 ```sh
 flutter pub get --enforce-lockfile
@@ -62,7 +62,7 @@ flutter test
 flutter run
 ```
 
-Команды для соответствующих систем сборки
+Run the build command for your target platform.
 
 ```sh
 flutter build apk --release
@@ -70,16 +70,18 @@ flutter build windows --release
 flutter build macos --release
 ```
 
-Для дополнительной проверки установите FFmpeg 9.1 с libx264 и ffprobe в PATH и выполните `dart run tool/check.dart`. Тест создаёт короткие клипы и проверяет каждый пиксель полей, ориентацию, размер и наличие звука. На цветных роликах с разным форматом пикселей тест сравнивает размеры файлов, измеряет PSNR по яркости без полей и побайтово сравнивает пакеты AAC.
+For additional checks, install FFmpeg 9.1 with libx264 and make sure both `ffmpeg` and `ffprobe` are on your `PATH`. Run `dart run tool/check.dart`. The test generates short clips, checks every pixel in the black bars, and verifies orientation, dimensions, and audio presence. For color clips in several pixel formats, it compares file sizes, measures luma PSNR with the bars removed, and compares AAC packets byte for byte.
 
-[GitHub Actions](.github/workflows/build.yml) собирает три варианта при ручном запуске или отправке тега вида `v1.3.0`. Для Android в Actions задайте секреты `ANDROID_KEYSTORE` (PKCS#12 в Base64 с псевдонимом blackbar) и `ANDROID_STORE_PASSWORD`. При локальной сборке задайте путь к этому файлу в `ANDROID_KEY_PATH` и пароль в `ANDROID_STORE_PASSWORD`. Без пути к ключу локальная сборка использует отладочную подпись.
+[GitHub Actions](.github/workflows/build.yml) builds all three versions when you run the workflow manually or push a tag such as `v1.3.0`.
 
-## Лицензия
+For Android builds in Actions, set the `ANDROID_KEYSTORE` secret to a Base64-encoded PKCS#12 keystore with the alias `blackbar`. Store the password in `ANDROID_STORE_PASSWORD`. For local builds, set `ANDROID_KEY_PATH` to the keystore path and `ANDROID_STORE_PASSWORD` to its password. Local builds use the debug signing key if you omit the keystore path.
 
-BlackBarCreator распространяется по [GNU GPL v3](LICENSE). В приложение входят [FFmpegKit Minimal GPL](https://pub.dev/packages/ffmpeg_kit_flutter_new_min_gpl/versions/4.0.2), [FFmpeg](https://ffmpeg.org/) и [x264](https://www.videolan.org/developers/x264.html). [Исходники и инструкции сборки FFmpegKit](https://github.com/sk3llo/ffmpeg_kit_flutter) и [нативные библиотеки с уведомлениями о лицензиях](https://github.com/sk3llo/ffmpeg_kit_flutter/releases/tag/9.1.1-min-gpl) доступны у разработчика пакета. Лицензии Flutter и Dart-зависимостей доступны через «О приложении».
+## License
 
-### Исходники нативных зависимостей
+BlackBarCreator is distributed under the [GNU GPL v3](LICENSE). It includes [FFmpegKit Minimal GPL](https://pub.dev/packages/ffmpeg_kit_flutter_new_min_gpl/versions/4.0.2), [FFmpeg](https://ffmpeg.org/), and [x264](https://www.videolan.org/developers/x264.html). The package maintainer provides the [FFmpegKit source code and build instructions](https://github.com/sk3llo/ffmpeg_kit_flutter) and [native libraries with license notices](https://github.com/sk3llo/ffmpeg_kit_flutter/releases/tag/9.1.1-min-gpl). You can find the licenses for Flutter and Dart dependencies in the app's **About** dialog.
 
-- Для Android используется [FFmpegKit Min GPL 3.0.1 из Maven Central](https://repo.maven.apache.org/maven2/com/antonkarpenko/ffmpeg-kit-min-gpl/3.0.1/). Android и macOS используют [скрипты сборки FFmpegKit 9.1.1](https://github.com/sk3llo/ffmpeg-kit/tree/android-apple-9.1.1), [FFmpeg n9.1](https://github.com/FFmpeg/FFmpeg/tree/n9.1), [x264](https://github.com/arthenica/x264/tree/b35605ace3dd) и [x265](https://github.com/arthenica/x265/tree/4.2).
-- В архиве с версией для Windows смотрите папку `licenses/ffmpeg_kit_flutter_new_min_gpl`.
-- В релизе есть архив `BlackBarCreator-Licenses.zip`. Файлы `NOTICE.txt` содержат версии, ссылки на исходники и список изменений для каждой платформы.
+### Native dependency sources
+
+- Android uses [FFmpegKit Min GPL 3.0.1 from Maven Central](https://repo.maven.apache.org/maven2/com/antonkarpenko/ffmpeg-kit-min-gpl/3.0.1/). Android and macOS use the [FFmpegKit 9.1.1 build scripts](https://github.com/sk3llo/ffmpeg-kit/tree/android-apple-9.1.1), [FFmpeg n9.1](https://github.com/FFmpeg/FFmpeg/tree/n9.1), [x264](https://github.com/arthenica/x264/tree/b35605ace3dd), and [x265](https://github.com/arthenica/x265/tree/4.2).
+- In the Windows archive, see `licenses/ffmpeg_kit_flutter_new_min_gpl`.
+- Each release includes `BlackBarCreator-Licenses.zip`. Its `NOTICE.txt` files list versions, source links, and changes for each platform.

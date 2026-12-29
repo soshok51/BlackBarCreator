@@ -1,0 +1,118 @@
+// Run with dart run tool/check.dart on a host with FFmpeg and ffprobe.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:black_bar_creator/format.dart';
+
+Future<String> run(String cmd, List<String> args) async {
+  final result = await Process.run(cmd, args);
+  if (result.exitCode != 0) throw StateError('${result.stderr}');
+  return result.stdout as String;
+}
+
+Future<void> main() async {
+  final dir = await Directory.systemTemp.createTemp('blackbar-check-');
+  try {
+    final original = "${dir.path}/Клип '1'.mp4";
+    final portrait = '${dir.path}/rotated.mp4';
+    await run('ffmpeg', [
+      '-f',
+      'lavfi',
+      '-i',
+      'color=c=white:size=320x180:rate=10',
+      '-f',
+      'lavfi',
+      '-i',
+      'sine=frequency=440',
+      '-t',
+      '1',
+      '-c:v',
+      'libx264',
+      '-c:a',
+      'aac',
+      original,
+    ]);
+    await run('ffmpeg', [
+      '-display_rotation',
+      '90',
+      '-i',
+      original,
+      '-an',
+      '-c:v',
+      'copy',
+      portrait,
+    ]);
+    for (final (source, target, nativeSize, rectangle) in [
+      (original, (width: 180, height: 320), null, '180:102:0:109'),
+      (portrait, (width: 320, height: 180), null, '102:180:109:0'),
+      (
+        original,
+        (width: 444, height: 444),
+        (width: 320, height: 180),
+        '320:180:62:132',
+      ),
+      (original, (width: 512, height: 288), null, '512:288:0:0'),
+    ]) {
+      final result = '${dir.path}/out-${target.width}.mp4';
+      await run(
+        'ffmpeg',
+        encodeArgs(
+          source,
+          result,
+          target,
+          nativeSize: nativeSize,
+          quality: Quality.normal,
+        ),
+      );
+      final streams =
+          jsonDecode(
+                await run('ffprobe', [
+                  '-v',
+                  'error',
+                  '-show_streams',
+                  '-of',
+                  'json',
+                  result,
+                ]),
+              )['streams']
+              as List;
+      final v = streams.first;
+      if (v['width'] != target.width ||
+          v['height'] != target.height ||
+          v['sample_aspect_ratio'] != '1:1' ||
+          v['codec_name'] != 'h264' ||
+          streams.length != (source == original ? 2 : 1) ||
+          (streams.length > 1 && streams.last['codec_name'] != 'aac')) {
+        throw StateError('$streams');
+      }
+      final pixels =
+          (await Process.run('ffmpeg', [
+                '-v',
+                'error',
+                '-i',
+                result,
+                '-frames:v',
+                '1',
+                '-pix_fmt',
+                'gray',
+                '-f',
+                'rawvideo',
+                '-',
+              ], stdoutEncoding: null)).stdout
+              as List<int>;
+      final [w, h, x, y] = rectangle.split(':').map(int.parse).toList();
+      for (int i = 0; i < target.width * target.height; i++) {
+        final cx = i % target.width, cy = i ~/ target.width;
+        final inside = cx >= x && cx < x + w && cy >= y && cy < y + h;
+        if (inside ? pixels[i] < 230 : pixels[i] > 20) {
+          throw StateError('Unexpected pixel $cx,$cy at ${target.label}');
+        }
+      }
+      stdout.writeln(
+        'OK ${target.label}, picture $rectangle, ${streams.length} streams',
+      );
+    }
+  } finally {
+    await dir.delete(recursive: true);
+  }
+}
